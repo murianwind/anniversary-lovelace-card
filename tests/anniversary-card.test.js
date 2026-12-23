@@ -198,3 +198,21 @@ test('설정을 바꾸면 센서가 그대로여도 바로 다시 그린다', ()
   card.setConfig({ entities: ['sensor.a'], numberofdays: 365, title: '새 제목' });
   assert.ok(card.innerHTML.includes('새 제목'), card.innerHTML);
 });
+
+test('설정한 센서가 나중에 생기면 카드에 나타난다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365 });
+  card.hass = { states: {} };
+  card.hass = { states: { 'sensor.a': sensorState('새로 생긴 센서', '10', '2027-01-10') } };
+  assert.ok(card.innerHTML.includes('새로 생긴 센서'), card.innerHTML);
+});
+
+test('표시 중인 센서가 사라지면 카드에서도 없어진다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365 });
+  card.hass = { states: { 'sensor.a': sensorState('사라질 센서', '10', '2027-01-10') } };
+  card.hass = { states: {} };
+  assert.ok(!card.innerHTML.includes('사라질 센서'), card.innerHTML);
+});
