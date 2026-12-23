@@ -279,3 +279,33 @@ test('다가올 날짜를 계산하지 못한 센서는 오늘 기념일로 보�
     friendly_name: '계산 실패', type: 'birth', upcoming_date: '-', upcoming_count: '-' } } } };
   assert.ok(!card.innerHTML.includes('계산 실패'), card.innerHTML);
 });
+
+// --- 음력 날짜: 그해 실제 음력 날짜를 보여준다 ----------------------------------
+
+for (const [showdate, expected] of [
+  ['both', '(4.16/음2.29(2.30))'],
+  ['lunar', '(음2.29(2.30))'],
+  ['solar', '(4.16)'],
+]) {
+  test(`음력 30일이 없는 해에는 showdate=${showdate}이면 ${expected}로 보여준다`, () => {
+    const html = render({ is_lunar: true, lunar_date: '1994-02-30', upcoming_lunar_date: '2026-02-29' }, { showdate });
+    assert.ok(html.includes(expected), html);
+  });
+}
+
+test('그해 음력 날짜가 원래 날짜와 같으면 괄호를 붙이지 않는다', () => {
+  const html = render({ is_lunar: true, lunar_date: '1994-02-30', upcoming_lunar_date: '2027-02-30' }, { showdate: 'both' });
+  assert.ok(html.includes('(4.16/음2.30)'), html);
+});
+
+test('윤달 기념일이 평달로 오는 해에도 월·일이 같으면 괄호를 붙이지 않는다', () => {
+  const html = render({ is_lunar: true, lunar_date: '2023-02-10 (윤달)', upcoming_lunar_date: '2026-02-10' }, { showdate: 'lunar' });
+  assert.ok(html.includes('(음2.10)'), html);
+});
+
+for (const [label, upcoming_lunar_date] of [['없는(이전 계산기)', undefined], ['대시(-)인', '-']]) {
+  test(`다가올 음력 날짜가 ${label} 센서는 원래 음력 날짜를 보여준다`, () => {
+    const html = render({ is_lunar: true, lunar_date: '1994-02-30', upcoming_lunar_date }, { showdate: 'lunar' });
+    assert.ok(html.includes('(음2.30)'), html);
+  });
+}

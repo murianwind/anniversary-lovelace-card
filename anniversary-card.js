@@ -22,6 +22,19 @@ const monthDay = (value) => {
   return parts ? { month: Number(parts[1]), day: Number(parts[2]) } : null;
 };
 
+// 음력 날짜 문구. 그해 실제 음력 날짜(upcoming_lunar_date)를 보여주고, 음력 30일이 없는
+// 해에 29일로 보정해 원래 날짜(lunar_date)와 월·일이 다르면 원래 날짜를 괄호로 붙인다.
+// upcoming_lunar_date가 없는(이전 계산기) 센서는 원래 날짜만 보여준다. 음력 날짜는
+// 양력 달력에 없을 수 있고(2월 30일) 윤달 표시가 붙으므로 문자열에서 읽는다.
+const lunarText = (upcomingLunarDate, lunarDate) => {
+  const original = monthDay(lunarDate);
+  const actual = monthDay(upcomingLunarDate) || original;
+  if (!actual) return "";
+  const text = `음${actual.month}.${actual.day}`;
+  const corrected = original && (original.month !== actual.month || original.day !== actual.day);
+  return corrected ? `${text}(${original.month}.${original.day})` : text;
+};
+
 // 센서 상태(남은 일수)와 횟수는 0 이상의 정수일 때만 쓴다('-', unknown 등은 제외).
 const toCount = (value) => (/^\d+$/.test(String(value)) ? Number(value) : null);
 
@@ -83,9 +96,7 @@ class AnniversaryCard extends HTMLElement {
       const count = toCount(stateObj.state);
       const upcoming = monthDay(attrs.upcoming_date);
       if (count === null || !upcoming) return;
-      // 음력 날짜는 양력 달력에 없을 수 있고(2월 30일) 윤달 표시가 붙으므로 문자열에서 읽는다.
-      const lunar = monthDay(attrs.lunar_date);
-      const lunarStr = lunar ? `음${lunar.month}.${lunar.day}` : "";
+      const lunarStr = lunarText(attrs.upcoming_lunar_date, attrs.lunar_date);
 
       annivList.push({
         name: attrs.friendly_name || entityId,
