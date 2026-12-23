@@ -8,7 +8,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESC
 // 언어별 문구. 숫자와 단어 사이에는 space를 넣는다.
 const MESSAGES = {
   ko: { title: '기념일', today: '오늘', tomorrow: '내일', none: () => '예정된 기념일이 없습니다.', days: '일 후', years: '번째', space: '' },
-  en: { title: 'Anniversary', today: 'Today', tomorrow: 'Tomorrow', none: (days) => `No anniversaries in the next ${days} days.`, days: 'days', years: 'years', space: ' ' },
+  en: { title: 'Anniversary', today: 'Today', tomorrow: 'Tomorrow', none: (days) => (days === 0 ? 'No anniversaries today.' : `No anniversaries in the next ${days} ${days === 1 ? 'day' : 'days'}.`), days: 'days', years: 'years', space: ' ' },
 };
 
 // lang은 대소문자와 지역 표기(ko-KR)를 무시하고, 지원하지 않는 언어면 한국어로 보여준다.

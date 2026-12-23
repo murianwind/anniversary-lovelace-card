@@ -225,7 +225,8 @@ test('UTC보다 느린 시간대에서도 다가올 날짜를 그대로 보여�
   try {
     assert.ok(render({}).includes('(4.16)'));
   } finally {
-    process.env.TZ = saved;
+    if (saved === undefined) delete process.env.TZ;
+    else process.env.TZ = saved;
   }
 });
 
@@ -234,9 +235,19 @@ test('영어 표시는 숫자와 단어를 띄어 쓴다', () => {
   assert.ok(html.includes('(15 years)') && html.includes('10 days (4.16)'), html);
 });
 
-test('영어 표시에서 기념일이 없으면 표시 일수까지 넣은 문장을 보여준다', () => {
-  const html = render({}, { lang: 'en', numberofdays: 5 });
-  assert.ok(html.includes('No anniversaries in the next 5 days.'), html);
+for (const [numberofdays, expected] of [
+  [5, 'No anniversaries in the next 5 days.'],
+  [1, 'No anniversaries in the next 1 day.'],
+  [0, 'No anniversaries today.'],
+]) {
+  test(`영어 표시에서 ${numberofdays}일 안에 기념일이 없으면 "${expected}"를 보여준다`, () => {
+    const html = render({}, { lang: 'en', numberofdays });
+    assert.ok(html.includes(expected), html);
+  });
+}
+
+test('시간대 테스트는 끝난 뒤 TZ를 원래대로 둔다', () => {
+  assert.notStrictEqual(process.env.TZ, 'undefined');
 });
 
 for (const [lang, expected] of [['EN', 'Anniversary'], ['ko-KR', '기념일'], ['ja', '기념일']]) {
