@@ -5,6 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+// 시간대를 바꾸는 테스트가 끝난 뒤 되돌렸는지 비교할 처음 값
+const INITIAL_TZ = process.env.TZ;
+
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'anniversary-card.js'), 'utf8');
 
 function loadCard() {
@@ -247,7 +250,7 @@ for (const [numberofdays, expected] of [
 }
 
 test('시간대 테스트는 끝난 뒤 TZ를 원래대로 둔다', () => {
-  assert.notStrictEqual(process.env.TZ, 'undefined');
+  assert.strictEqual(process.env.TZ, INITIAL_TZ);
 });
 
 for (const [lang, expected] of [['EN', 'Anniversary'], ['ko-KR', '기념일'], ['ja', '기념일']]) {
