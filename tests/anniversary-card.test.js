@@ -144,3 +144,75 @@ test('횟수 속성에 마크업이 있어도 태그로 해석하지 않는다',
   const html = render({ upcoming_count: MARKUP });
   assert.ok(!html.includes('<img'), html);
 });
+
+// --- 다시 그리기: 설정한 센서나 설정이 바뀌면 바로 다시 그린다 -----------------
+
+const sensorState = (name, state, upcoming_date) => ({
+  state, attributes: { friendly_name: name, type: 'etc', upcoming_date, upcoming_count: 1 },
+});
+
+function countRenders(card) {
+  const counter = { n: 0 };
+  const original = card.render.bind(card);
+  card.render = () => { counter.n += 1; original(); };
+  return counter;
+}
+
+test('두 번째 센서만 바뀌어도 다시 그린다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.a', 'sensor.b'], numberofdays: 365 });
+  const a = sensorState('첫째', '10', '2027-01-10');
+  card.hass = { states: { 'sensor.a': a, 'sensor.b': sensorState('둘째', '20', '2027-01-20') } };
+  card.hass = { states: { 'sensor.a': a, 'sensor.b': sensorState('둘째 바뀜', '20', '2027-01-20') } };
+  assert.ok(card.innerHTML.includes('둘째 바뀜'), card.innerHTML);
+});
+
+test('첫 센서의 속성만 바뀌어도 다시 그린다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365 });
+  card.hass = { states: { 'sensor.a': sensorState('이전 이름', '10', '2027-01-10') } };
+  card.hass = { states: { 'sensor.a': sensorState('새 이름', '10', '2027-01-10') } };
+  assert.ok(card.innerHTML.includes('새 이름'), card.innerHTML);
+});
+
+test('설정한 센서가 그대로면 hass가 갱신돼도 다시 그리지 않는다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.missing', 'sensor.a'], numberofdays: 365 });
+  const a = sensorState('첫째', '10', '2027-01-10');
+  const other1 = sensorState('다른 센서', '1', '2027-01-01');
+  card.hass = { states: { 'sensor.a': a, 'sensor.other': other1 } };
+  const renders = countRenders(card);
+  card.hass = { states: { 'sensor.a': a, 'sensor.other': sensorState('다른 센서', '2', '2027-01-01') } };
+  assert.strictEqual(renders.n, 0);
+});
+
+test('설정을 바꾸면 센서가 그대로여도 바로 다시 그린다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  const hass = { states: { 'sensor.a': sensorState('첫째', '10', '2027-01-10') } };
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365, title: '이전 제목' });
+  card.hass = hass;
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365, title: '새 제목' });
+  assert.ok(card.innerHTML.includes('새 제목'), card.innerHTML);
+});
+
+test('설정한 센서가 나중에 생기면 카드에 나타난다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365 });
+  card.hass = { states: {} };
+  card.hass = { states: { 'sensor.a': sensorState('새로 생긴 센서', '10', '2027-01-10') } };
+  assert.ok(card.innerHTML.includes('새로 생긴 센서'), card.innerHTML);
+});
+
+test('표시 중인 센서가 사라지면 카드에서도 없어진다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365 });
+  card.hass = { states: { 'sensor.a': sensorState('사라질 센서', '10', '2027-01-10') } };
+  card.hass = { states: {} };
+  assert.ok(!card.innerHTML.includes('사라질 센서'), card.innerHTML);
+});
