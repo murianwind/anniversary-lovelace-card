@@ -5,6 +5,26 @@ const isTrue = (value) => String(value).toLowerCase() === 'true';
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
 
+// 언어별 문구. 숫자와 단어 사이에는 space를 넣는다.
+const MESSAGES = {
+  ko: { title: '기념일', today: '오늘', tomorrow: '내일', none: () => '예정된 기념일이 없습니다.', days: '일 후', years: '번째', space: '' },
+  en: { title: 'Anniversary', today: 'Today', tomorrow: 'Tomorrow', none: (days) => (days === 0 ? 'No anniversaries today.' : `No anniversaries in the next ${days} ${days === 1 ? 'day' : 'days'}.`), days: 'days', years: 'years', space: ' ' },
+};
+
+// lang은 대소문자와 지역 표기(ko-KR)를 무시하고, 지원하지 않는 언어면 한국어로 보여준다.
+const messagesFor = (lang) => MESSAGES[String(lang || 'ko').toLowerCase().split('-')[0]] || MESSAGES.ko;
+
+// 센서의 날짜 문자열(YYYY-MM-DD...)에서 월·일을 읽는다. Date로 바꾸면 UTC 자정으로
+// 해석돼 UTC보다 느린 시간대에서 하루 앞당겨지므로 문자열에서 바로 읽는다.
+const DATE_PARTS = /^\d{4}-(\d{2})-(\d{2})/;
+const monthDay = (value) => {
+  const parts = DATE_PARTS.exec(value || '');
+  return parts ? { month: Number(parts[1]), day: Number(parts[2]) } : null;
+};
+
+// 센서 상태(남은 일수)와 횟수는 0 이상의 정수일 때만 쓴다('-', unknown 등은 제외).
+const toCount = (value) => (/^\d+$/.test(String(value)) ? Number(value) : null);
+
 class AnniversaryCard extends HTMLElement {
   // 비주얼 에디터 설정 (카드 추가 시 기본값)
   static getStubConfig() {
@@ -46,35 +66,34 @@ class AnniversaryCard extends HTMLElement {
   render() {
     if (!this._hass || !this.config) return;
 
-    const lang = this.config.lang || 'ko';
-    const MSG = {
-      ko: { title: '기념일', today: '오늘', tomorrow: '내일', none: '예정된 기념일이 없습니다.', days: '일 후', years: '번째', space: '' },
-      en: { title: 'Anniversary', today: 'Today', tomorrow: 'Tomorrow', none: 'No anniversaries in the next', days: 'days', years: 'years', space: ' ' }
-    }[lang];
+    const MSG = messagesFor(this.config.lang);
 
     const annivList = [];
-    const numberOfDays = this.config.numberofdays || 31;
+    const numberOfDays = this.config.numberofdays ?? 31;
     const showDate = this.config.showdate || "solar";
     const showKAge = this.config.showkage || false;
 
     // 순수하게 설정된 엔티티 데이터만 수집
     this.config.entities.forEach(entityId => {
       const stateObj = this._hass.states[entityId];
-      if (!stateObj || !stateObj.attributes.upcoming_date) return;
+      if (!stateObj) return;
 
       const attrs = stateObj.attributes;
-      const dateObj = new Date(attrs.upcoming_date);
+      // 다가올 날짜를 계산하지 못한 센서(상태 unknown, 날짜 '-')는 보여주지 않는다.
+      const count = toCount(stateObj.state);
+      const upcoming = monthDay(attrs.upcoming_date);
+      if (count === null || !upcoming) return;
       // 음력 날짜는 양력 달력에 없을 수 있고(2월 30일) 윤달 표시가 붙으므로 문자열에서 읽는다.
-      const lunarParts = /^\d{4}-(\d{2})-(\d{2})/.exec(attrs.lunar_date || '');
-      const lunarStr = lunarParts ? `음${Number(lunarParts[1])}.${Number(lunarParts[2])}` : "";
+      const lunar = monthDay(attrs.lunar_date);
+      const lunarStr = lunar ? `음${lunar.month}.${lunar.day}` : "";
 
       annivList.push({
         name: attrs.friendly_name || entityId,
-        count: parseInt(stateObj.state) || 0,
-        age: attrs.upcoming_count || 0,
+        count,
+        age: toCount(attrs.upcoming_count),
         kage: attrs.korean_age,
-        month: dateObj.getMonth() + 1,
-        day: dateObj.getDate(),
+        month: upcoming.month,
+        day: upcoming.day,
         type: attrs.type || 'event',
         icon: attrs.icon || 'mdi:calendar',
         id: entityId,
@@ -92,9 +111,9 @@ class AnniversaryCard extends HTMLElement {
 
     annivList.forEach(obj => {
       let nameStr = escapeHtml(obj.name);
-      // 이벤트나 할일이 아닌 경우 몇 번째인지 표시
-      if (!obj.is_mmdd && !['todo', 'event'].includes(obj.type)) {
-        nameStr += ` (${escapeHtml(obj.age)}${MSG.years})`;
+      // 이벤트나 할일이 아닌 경우 몇 번째인지 표시(첫날인 0번째와 계산하지 못한 횟수는 빼고)
+      if (!obj.is_mmdd && !['todo', 'event'].includes(obj.type) && obj.age > 0) {
+        nameStr += ` (${obj.age}${MSG.space}${MSG.years})`;
       }
       
       // 심볼 처리
@@ -110,7 +129,7 @@ class AnniversaryCard extends HTMLElement {
             <div class="aniv-when">${MSG.today}</div>
           </div>`;
       } else if (obj.count <= numberOfDays) {
-        let whenStr = obj.count === 1 ? MSG.tomorrow : `${obj.count}${MSG.days}`;
+        let whenStr = obj.count === 1 ? MSG.tomorrow : `${obj.count}${MSG.space}${MSG.days}`;
         let dateStr = `${obj.month}.${obj.day}`;
         
         if (obj.is_lunar && obj.lunar_date) {
@@ -143,7 +162,7 @@ class AnniversaryCard extends HTMLElement {
 
     let content = "";
     if (!htmlToday && !htmlNext) {
-      content = `<div class="aniv-none">${MSG.none}</div>`;
+      content = `<div class="aniv-none">${MSG.none(numberOfDays)}</div>`;
     } else {
       content = htmlToday + (htmlToday && htmlNext ? "<div class='aniv-divider'></div>" : "") + htmlNext;
     }
