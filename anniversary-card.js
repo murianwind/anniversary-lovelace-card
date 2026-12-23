@@ -21,18 +21,16 @@ class AnniversaryCard extends HTMLElement {
     this._hass = hass;
     if (!this.config) return;
 
-    // TTS 관련 로직을 모두 삭제하고, 엔티티 상태 변화만 감지하도록 단순화
-    const entities = this.config.entities || [];
-    const firstEntity = entities.length > 0 ? hass.states[entities[0]] : null;
-    
-    if (firstEntity) {
-        if (this._entityState !== firstEntity.state) {
-            this._entityState = firstEntity.state;
-            this.render();
-        }
-    } else {
-        this.render();
-    }
+    // HA는 바뀐 엔티티의 상태 객체만 새로 만든다. 설정한 엔티티의 상태 객체가
+    // 하나라도 달라졌을 때만 다시 그린다(state와 속성 변경 모두 포함).
+    const states = this.config.entities.map((id) => hass.states[id]);
+    const unchanged = this._shownStates
+      && this._shownStates.length === states.length
+      && this._shownStates.every((stateObj, i) => stateObj === states[i]);
+    if (unchanged) return;
+
+    this._shownStates = states;
+    this.render();
   }
 
   setConfig(config) {
@@ -40,6 +38,9 @@ class AnniversaryCard extends HTMLElement {
       throw new Error('entities 목록을 설정해야 합니다.');
     }
     this.config = config;
+    // 새 설정(제목, 언어, 표시 일수, 엔티티 목록)은 센서가 바뀌기를 기다리지 않고 바로 그린다.
+    this._shownStates = null;
+    if (this._hass) this.hass = this._hass;
   }
 
   render() {
