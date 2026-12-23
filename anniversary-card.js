@@ -108,7 +108,7 @@ class AnniversaryCard extends HTMLElement {
         let whenStr = obj.count === 1 ? MSG.tomorrow : `${obj.count}${MSG.days}`;
         let dateStr = `${obj.month}.${obj.day}`;
         
-        if (obj.is_lunar) {
+        if (obj.is_lunar && obj.lunar_date) {
           if (showDate === "both") dateStr += `/${obj.lunar_date}`;
           else if (showDate === "lunar") dateStr = obj.lunar_date;
         }

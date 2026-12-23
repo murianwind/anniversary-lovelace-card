@@ -87,3 +87,21 @@ test('평년 양력에 없는 음력 2월 30일도 그대로 보여준다', () =
   const html = render({ is_lunar: true, lunar_date: '1990-02-30' }, { showdate: 'lunar' });
   assert.ok(html.includes('(음2.30)'), html);
 });
+
+for (const showdate of ['lunar', 'both']) {
+  test(`음력 날짜를 읽을 수 없으면 showdate=${showdate}여도 양력 날짜만 보여준다`, () => {
+    const html = render({ is_lunar: true, lunar_date: undefined }, { showdate });
+    assert.ok(html.includes('(4.16)'), html);
+  });
+}
+
+test("문자열 'True'로 온 is_lunar, is_mmdd도 참으로 본다", () => {
+  const html = render({ is_lunar: 'True', is_mmdd: 'True' }, { showdate: 'lunar' });
+  assert.ok(html.includes('(음3.26)') && !html.includes('번째'), html);
+});
+
+for (const type of ['todo', 'event']) {
+  test(`type이 ${type}이면 몇 번째인지 보여주지 않는다`, () => {
+    assert.ok(!render({ type }).includes('번째'));
+  });
+}

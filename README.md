@@ -68,5 +68,5 @@ entities:
 
 ### 표시 규칙
 - 기일은 `†`, 결혼기념일은 `♥` 표시가 붙습니다.
-- 연도 없는 `MM-DD` 기념일은 몇 번째인지 표시하지 않습니다.
+- 연도 없는 `MM-DD` 기념일과 `type`이 `todo`, `event`이거나 없는 센서는 몇 번째인지 표시하지 않습니다.
 - 세는 나이는 `showkage: true`이고 센서에서 [세는 나이 표시](https://github.com/murianwind/anniversary_calculator#세는-나이)를 켠 생일에만 보입니다.
