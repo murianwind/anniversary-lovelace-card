@@ -60,13 +60,15 @@ entities:
 | --- | --- | --- |
 | `type` | (필수) `custom:anniversary-card` | |
 | `entities` | (필수) 표시할 센서 목록 | |
-| `lang` | 표시 언어 (`ko`, `en`) | `ko` |
+| `lang` | 표시 언어 (`ko`, `en`). 지원하지 않는 언어면 `ko`로 보여줍니다. | `ko` |
 | `title` | 카드 상단 제목 | `기념일` / `Anniversary` |
-| `numberofdays` | 남은 일수가 이 값 이하인 기념일만 보여줍니다. | `31` |
+| `numberofdays` | 남은 일수가 이 값 이하인 기념일만 보여줍니다. `0`이면 오늘 기념일만 보여줍니다. | `31` |
 | `showdate` | 음력 기념일의 날짜 표시: `solar`(양력), `lunar`(음력), `both`(둘 다) | `solar` |
 | `showkage` | 생일의 세는 나이를 윗첨자로 보여줍니다. | `false` |
 
 ### 표시 규칙
 - 기일은 `†`, 결혼기념일은 `♥` 표시가 붙습니다.
 - 연도 없는 `MM-DD` 기념일과 `type`이 `todo`, `event`이거나 없는 센서는 몇 번째인지 표시하지 않습니다.
+- 첫날(0번째)이거나 센서가 횟수를 계산하지 못한(`-`) 기념일도 몇 번째인지 표시하지 않습니다.
+- 다가올 날짜를 계산하지 못한 센서(상태가 숫자가 아님)는 목록에 나오지 않습니다.
 - 세는 나이는 `showkage: true`이고 센서에서 [세는 나이 표시](https://github.com/murianwind/anniversary_calculator#세는-나이)를 켠 생일에만 보입니다.

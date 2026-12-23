@@ -216,3 +216,52 @@ test('표시 중인 센서가 사라지면 카드에서도 없어진다', () => 
   card.hass = { states: {} };
   assert.ok(!card.innerHTML.includes('사라질 센서'), card.innerHTML);
 });
+
+// --- 표시: 날짜·언어·표시 일수·횟수 -----------------------------------------
+
+test('UTC보다 느린 시간대에서도 다가올 날짜를 그대로 보여준다', () => {
+  const saved = process.env.TZ;
+  process.env.TZ = 'America/Los_Angeles';
+  try {
+    assert.ok(render({}).includes('(4.16)'));
+  } finally {
+    process.env.TZ = saved;
+  }
+});
+
+test('영어 표시는 숫자와 단어를 띄어 쓴다', () => {
+  const html = render({}, { lang: 'en' });
+  assert.ok(html.includes('(15 years)') && html.includes('10 days (4.16)'), html);
+});
+
+test('영어 표시에서 기념일이 없으면 표시 일수까지 넣은 문장을 보여준다', () => {
+  const html = render({}, { lang: 'en', numberofdays: 5 });
+  assert.ok(html.includes('No anniversaries in the next 5 days.'), html);
+});
+
+for (const [lang, expected] of [['EN', 'Anniversary'], ['ko-KR', '기념일'], ['ja', '기념일']]) {
+  test(`lang이 ${lang}이어도 카드를 그린다`, () => {
+    assert.ok(render({}, { lang }).includes(`<div class="card-header">${expected}</div>`));
+  });
+}
+
+test('numberofdays가 0이면 오늘 기념일만 보여준다', () => {
+  const html = render({}, { numberofdays: 0 });
+  assert.ok(!html.includes('생일 주인공') && html.includes('예정된 기념일이 없습니다.'), html);
+});
+
+for (const [label, upcoming_count] of [['계산하지 못한(-)', '-'], ['첫날인(0)', 0]]) {
+  test(`${label} 횟수는 몇 번째로 보여주지 않는다`, () => {
+    const html = render({ upcoming_count });
+    assert.ok(html.includes('생일 주인공') && !html.includes('번째'), html);
+  });
+}
+
+test('다가올 날짜를 계산하지 못한 센서는 오늘 기념일로 보여주지 않는다', () => {
+  const Card = loadCard();
+  const card = new Card();
+  card.setConfig({ entities: ['sensor.a'], numberofdays: 365 });
+  card.hass = { states: { 'sensor.a': { state: 'unknown', attributes: {
+    friendly_name: '계산 실패', type: 'birth', upcoming_date: '-', upcoming_count: '-' } } } };
+  assert.ok(!card.innerHTML.includes('계산 실패'), card.innerHTML);
+});
