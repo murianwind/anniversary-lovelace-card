@@ -1,3 +1,6 @@
+// 센서 속성의 참/거짓은 불리언이지만 문자열('True')로 오는 경우도 받는다.
+const isTrue = (value) => String(value).toLowerCase() === 'true';
+
 class AnniversaryCard extends HTMLElement {
   // 비주얼 에디터 설정 (카드 추가 시 기본값)
   static getStubConfig() {
@@ -56,21 +59,22 @@ class AnniversaryCard extends HTMLElement {
 
       const attrs = stateObj.attributes;
       const dateObj = new Date(attrs.upcoming_date);
-      const lunarDate = attrs.lunar_date ? new Date(attrs.lunar_date) : null;
-      const lunarStr = lunarDate ? `음${lunarDate.getMonth() + 1}.${lunarDate.getDate()}` : "";
+      // 음력 날짜는 양력 달력에 없을 수 있고(2월 30일) 윤달 표시가 붙으므로 문자열에서 읽는다.
+      const lunarParts = /^\d{4}-(\d{2})-(\d{2})/.exec(attrs.lunar_date || '');
+      const lunarStr = lunarParts ? `음${Number(lunarParts[1])}.${Number(lunarParts[2])}` : "";
 
       annivList.push({
         name: attrs.friendly_name || entityId,
         count: parseInt(stateObj.state) || 0,
         age: attrs.upcoming_count || 0,
-        kage: attrs.korean_age || 0,
+        kage: attrs.korean_age,
         month: dateObj.getMonth() + 1,
         day: dateObj.getDate(),
         type: attrs.type || 'event',
         icon: attrs.icon || 'mdi:calendar',
         id: entityId,
-        is_lunar: attrs.is_lunar === 'True',
-        is_mmdd: attrs.is_mmdd === 'True',
+        is_lunar: isTrue(attrs.is_lunar),
+        is_mmdd: isTrue(attrs.is_mmdd),
         lunar_date: lunarStr
       });
     });
@@ -91,7 +95,7 @@ class AnniversaryCard extends HTMLElement {
       // 심볼 처리
       if (obj.type === 'memorial') nameStr += ` <sup>†</sup>`;
       else if (obj.type === 'wedding') nameStr += ` <sup>♥</sup>`;
-      else if (showKAge && obj.type === 'birth') nameStr += ` <sup>${obj.kage}</sup>`;
+      else if (showKAge && obj.type === 'birth' && Number.isInteger(obj.kage)) nameStr += ` <sup>${obj.kage}</sup>`;
 
       if (obj.count === 0) {
         htmlToday += `
