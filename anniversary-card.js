@@ -1,6 +1,10 @@
 // 센서 속성의 참/거짓은 불리언이지만 문자열('True')로 오는 경우도 받는다.
 const isTrue = (value) => String(value).toLowerCase() === 'true';
 
+// 센서 속성과 설정값은 외부에서 온 글자다. HTML 문자열에 넣기 전에 반드시 이스케이프한다.
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
+
 class AnniversaryCard extends HTMLElement {
   // 비주얼 에디터 설정 (카드 추가 시 기본값)
   static getStubConfig() {
@@ -86,10 +90,10 @@ class AnniversaryCard extends HTMLElement {
     let htmlNext = "";
 
     annivList.forEach(obj => {
-      let nameStr = obj.name;
+      let nameStr = escapeHtml(obj.name);
       // 이벤트나 할일이 아닌 경우 몇 번째인지 표시
       if (!obj.is_mmdd && !['todo', 'event'].includes(obj.type)) {
-        nameStr += ` (${obj.age}${MSG.years})`;
+        nameStr += ` (${escapeHtml(obj.age)}${MSG.years})`;
       }
       
       // 심볼 처리
@@ -99,7 +103,7 @@ class AnniversaryCard extends HTMLElement {
 
       if (obj.count === 0) {
         htmlToday += `
-          <div class="aniv-wrapper aniv-today" data-id="${obj.id}">
+          <div class="aniv-wrapper aniv-today" data-id="${escapeHtml(obj.id)}">
             <ha-icon icon="mdi:crown" class="on"></ha-icon>
             <div class="aniv-name">${nameStr}</div>
             <div class="aniv-when">${MSG.today}</div>
@@ -114,8 +118,8 @@ class AnniversaryCard extends HTMLElement {
         }
         
         htmlNext += `
-          <div class="aniv-wrapper" data-id="${obj.id}">
-            <ha-icon icon="${obj.icon}"></ha-icon>
+          <div class="aniv-wrapper" data-id="${escapeHtml(obj.id)}">
+            <ha-icon icon="${escapeHtml(obj.icon)}"></ha-icon>
             <div class="aniv-name">${nameStr}</div>
             <div class="aniv-when">${whenStr} (${dateStr})</div>
           </div>`;
@@ -145,7 +149,7 @@ class AnniversaryCard extends HTMLElement {
 
     this.innerHTML = `
       <ha-card>
-        <div class="card-header">${this.config.title || MSG.title}</div>
+        <div class="card-header">${escapeHtml(this.config.title || MSG.title)}</div>
         ${style}
         <div id="container">${content}</div>
       </ha-card>
