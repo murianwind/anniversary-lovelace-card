@@ -105,3 +105,35 @@ for (const type of ['todo', 'event']) {
     assert.ok(!render({ type }).includes('번째'));
   });
 }
+
+// --- 보안: 외부 값은 HTML로 해석하지 않는다 -----------------------------------
+
+const MARKUP = '<img src=x onerror="alert(1)">';
+
+test('센서 이름에 마크업이 있어도 글자로 보여준다', () => {
+  const html = render({ friendly_name: `A&B ${MARKUP}` });
+  assert.ok(!html.includes('<img'), html);
+  assert.ok(html.includes('A&amp;B &lt;img src=x onerror=&quot;alert(1)&quot;&gt;'), html);
+});
+
+test('카드 제목에 마크업이 있어도 글자로 보여준다', () => {
+  const html = render({}, { title: MARKUP });
+  assert.ok(!html.includes('<img'), html);
+  assert.ok(html.includes('&lt;img'), html);
+});
+
+test("아이콘 속성의 따옴표가 icon 속성 밖으로 나가지 않는다", () => {
+  const html = render({ icon: `mdi:x" onmouseover="alert(1)` });
+  assert.ok(!html.includes('" onmouseover="'), html);
+  assert.ok(html.includes('icon="mdi:x&quot; onmouseover=&quot;alert(1)"'), html);
+});
+
+test("엔티티 ID의 따옴표가 data-id 속성 밖으로 나가지 않는다", () => {
+  const Card = loadCard();
+  const card = new Card();
+  const id = `sensor.a" onclick="alert(1)`;
+  card.setConfig({ entities: [id], numberofdays: 365 });
+  card.hass = { states: { [id]: { state: '10', attributes: { upcoming_date: '2027-04-16', type: 'birth', upcoming_count: 15 } } } };
+  assert.ok(!card.innerHTML.includes('" onclick="'), card.innerHTML);
+  assert.ok(card.innerHTML.includes('data-id="sensor.a&quot; onclick=&quot;alert(1)"'), card.innerHTML);
+});
