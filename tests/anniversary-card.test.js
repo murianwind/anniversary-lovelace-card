@@ -128,12 +128,19 @@ test("아이콘 속성의 따옴표가 icon 속성 밖으로 나가지 않는다
   assert.ok(html.includes('icon="mdi:x&quot; onmouseover=&quot;alert(1)"'), html);
 });
 
-test("엔티티 ID의 따옴표가 data-id 속성 밖으로 나가지 않는다", () => {
-  const Card = loadCard();
-  const card = new Card();
-  const id = `sensor.a" onclick="alert(1)`;
-  card.setConfig({ entities: [id], numberofdays: 365 });
-  card.hass = { states: { [id]: { state: '10', attributes: { upcoming_date: '2027-04-16', type: 'birth', upcoming_count: 15 } } } };
-  assert.ok(!card.innerHTML.includes('" onclick="'), card.innerHTML);
-  assert.ok(card.innerHTML.includes('data-id="sensor.a&quot; onclick=&quot;alert(1)"'), card.innerHTML);
+for (const [label, state] of [['오늘', '0'], ['다가올', '10']]) {
+  test(`${label} 항목도 엔티티 ID의 따옴표가 data-id 속성 밖으로 나가지 않는다`, () => {
+    const Card = loadCard();
+    const card = new Card();
+    const id = `sensor.a" onclick="alert(1)`;
+    card.setConfig({ entities: [id], numberofdays: 365 });
+    card.hass = { states: { [id]: { state, attributes: { upcoming_date: '2027-04-16', type: 'birth', upcoming_count: 15 } } } };
+    assert.ok(!card.innerHTML.includes('" onclick="'), card.innerHTML);
+    assert.ok(card.innerHTML.includes('data-id="sensor.a&quot; onclick=&quot;alert(1)"'), card.innerHTML);
+  });
+}
+
+test('횟수 속성에 마크업이 있어도 태그로 해석하지 않는다', () => {
+  const html = render({ upcoming_count: MARKUP });
+  assert.ok(!html.includes('<img'), html);
 });
