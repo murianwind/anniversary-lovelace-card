@@ -7,8 +7,8 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => HTML_ESC
 
 // 언어별 문구. 숫자와 단어 사이에는 space를 넣는다.
 const MESSAGES = {
-  ko: { title: '기념일', today: '오늘', tomorrow: '내일', none: () => '예정된 기념일이 없습니다.', days: '일 후', years: '번째', space: '' },
-  en: { title: 'Anniversary', today: 'Today', tomorrow: 'Tomorrow', none: (days) => (days === 0 ? 'No anniversaries today.' : `No anniversaries in the next ${days} ${days === 1 ? 'day' : 'days'}.`), days: 'days', years: 'years', space: ' ' },
+  ko: { title: '기념일', today: '오늘', tomorrow: '내일', none: () => '예정된 기념일이 없습니다.', days: '일 후', years: () => '번째', space: '' },
+  en: { title: 'Anniversary', today: 'Today', tomorrow: 'Tomorrow', none: (days) => (days === 0 ? 'No anniversaries today.' : `No anniversaries in the next ${days} ${days === 1 ? 'day' : 'days'}.`), days: 'days', years: (count) => (count === 1 ? 'year' : 'years'), space: ' ' },
 };
 
 // lang은 대소문자와 지역 표기(ko-KR)를 무시하고, 지원하지 않는 언어면 한국어로 보여준다.
@@ -124,7 +124,7 @@ class AnniversaryCard extends HTMLElement {
       let nameStr = escapeHtml(obj.name);
       // 이벤트나 할일이 아닌 경우 몇 번째인지 표시(첫날인 0번째와 계산하지 못한 횟수는 빼고)
       if (!obj.is_mmdd && !['todo', 'event'].includes(obj.type) && obj.age > 0) {
-        nameStr += ` (${obj.age}${MSG.space}${MSG.years})`;
+        nameStr += ` (${obj.age}${MSG.space}${MSG.years(obj.age)})`;
       }
       
       // 심볼 처리
@@ -173,7 +173,7 @@ class AnniversaryCard extends HTMLElement {
 
     let content = "";
     if (!htmlToday && !htmlNext) {
-      content = `<div class="aniv-none">${MSG.none(numberOfDays)}</div>`;
+      content = `<div class="aniv-none">${escapeHtml(MSG.none(numberOfDays))}</div>`;
     } else {
       content = htmlToday + (htmlToday && htmlNext ? "<div class='aniv-divider'></div>" : "") + htmlNext;
     }

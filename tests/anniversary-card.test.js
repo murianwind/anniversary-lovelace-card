@@ -309,3 +309,20 @@ for (const [label, upcoming_lunar_date] of [['없는(이전 계산기)', undefin
     assert.ok(html.includes('(음2.30)'), html);
   });
 }
+
+// --- 영어 횟수 표시: 첫 번째는 단수 (#17) ------------------------------------
+
+for (const [upcoming_count, expected] of [[1, '(1 year)'], [2, '(2 years)']]) {
+  test(`영어 표시에서 ${upcoming_count}번째 기념일은 "${expected}"로 보여준다`, () => {
+    const html = render({ upcoming_count }, { lang: 'en' });
+    assert.ok(html.includes(`생일 주인공 ${expected}`), html);
+  });
+}
+
+// --- 보안: 설정값도 HTML로 해석하지 않는다 ----------------------------------
+
+test("영어 '기념일 없음' 문구의 numberofdays에 마크업이 있어도 글자로 보여준다", () => {
+  const html = render({}, { lang: 'en', numberofdays: MARKUP });
+  assert.ok(!html.includes('<img'), html);
+  assert.ok(html.includes('No anniversaries in the next &lt;img'), html);
+});
